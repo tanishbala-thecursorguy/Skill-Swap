@@ -1,159 +1,37 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { 
-  Calendar as CalendarIcon, 
+  Calendar, 
   Clock, 
   MapPin, 
   Users, 
   Plus,
-  X,
-  Video,
-  Star,
-  ExternalLink
+  ChevronLeft, 
+  ChevronRight,
+  ExternalLink,
+  Award,
+  BookOpen,
+  Zap
 } from 'lucide-react';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Badge } from '../ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { generateMockEvents, MockEvent } from '../mockData';
+import { formatISTTime, formatISTDate, isSameDayIST, getCurrentIST } from '../../utils/timeUtils';
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  avatar: string;
-  bio: string;
-  skillsToTeach: string[];
-  skillsToLearn: string[];
-}
+export default function EventsPage() {
+  const [events, setEvents] = useState<MockEvent[]>([]);
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [loading, setLoading] = useState(false);
 
-interface Event {
-  id: string;
-  title: string;
-  description: string;
-  date: string;
-  time: string;
-  duration: number;
-  skills: string[];
-  attendees: number;
-  maxAttendees: number;
-  level: 'Beginner' | 'Intermediate' | 'Advanced';
-  type: 'Workshop' | 'Webinar' | 'Study Group' | 'Hackathon';
-  location: 'Virtual' | 'In-Person';
-  meetingLink?: string;
-  host: {
-    name: string;
-    avatar: string;
-    rating: number;
-  };
-}
-
-interface EventsPageProps {
-  user: User;
-}
-
-const mockEvents: Event[] = [
-  {
-    id: '1',
-    title: 'React Hooks Deep Dive',
-    description: 'Master useState, useEffect, and custom hooks with practical examples and exercises.',
-    date: '2025-09-10',
-    time: '14:00',
-    duration: 90,
-    skills: ['React', 'Hooks', 'JavaScript'],
-    attendees: 25,
-    maxAttendees: 30,
-    level: 'Intermediate',
-    type: 'Workshop',
-    location: 'Virtual',
-    meetingLink: 'https://meet.google.com/react-hooks-workshop',
-    host: {
-      name: 'Sarah Kim',
-      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b2f0977c?w=50&h=50&fit=crop&crop=face',
-      rating: 4.9
-    }
-  },
-  {
-    id: '2',
-    title: 'Python for Data Science',
-    description: 'Introduction to pandas, numpy, and matplotlib for data analysis and visualization.',
-    date: '2025-09-15',
-    time: '18:00',
-    duration: 120,
-    skills: ['Python', 'Data Science', 'Pandas'],
-    attendees: 18,
-    maxAttendees: 25,
-    level: 'Beginner',
-    type: 'Webinar',
-    location: 'Virtual',
-    meetingLink: 'https://zoom.us/j/python-data-science',
-    host: {
-      name: 'Emma Rodriguez',
-      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face',
-      rating: 4.8
-    }
-  },
-  {
-    id: '3',
-    title: 'UI/UX Design Thinking Workshop',
-    description: 'Learn design thinking methodology and create user-centered design solutions.',
-    date: '2025-09-20',
-    time: '10:00',
-    duration: 180,
-    skills: ['UI/UX', 'Design Thinking', 'Figma'],
-    attendees: 12,
-    maxAttendees: 15,
-    level: 'Intermediate',
-    type: 'Workshop',
-    location: 'Virtual',
-    meetingLink: 'https://meet.google.com/ux-design-workshop',
-    host: {
-      name: 'Lisa Wang',
-      avatar: 'https://images.unsplash.com/photo-1489424731084-a5d8b219a5bb?w=50&h=50&fit=crop&crop=face',
-      rating: 4.9
-    }
-  },
-  {
-    id: '4',
-    title: 'Machine Learning Hackathon',
-    description: '24-hour hackathon focusing on building ML models to solve real-world problems.',
-    date: '2025-09-25',
-    time: '09:00',
-    duration: 1440,
-    skills: ['Machine Learning', 'Python', 'TensorFlow'],
-    attendees: 8,
-    maxAttendees: 20,
-    level: 'Advanced',
-    type: 'Hackathon',
-    location: 'Virtual',
-    meetingLink: 'https://discord.gg/ml-hackathon',
-    host: {
-      name: 'David Chen',
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-      rating: 4.7
-    }
-  }
-];
-
-export default function EventsPage({ user }: EventsPageProps) {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [events, setEvents] = useState<Event[]>(mockEvents);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [newEvent, setNewEvent] = useState({
-    title: '',
-    description: '',
-    date: '',
-    time: '',
-    duration: '',
-    skills: '',
-    maxAttendees: '',
-    level: 'Beginner' as Event['level'],
-    type: 'Workshop' as Event['type'],
-    location: 'Virtual' as Event['location'],
-    meetingLink: ''
-  });
+  useEffect(() => {
+    setLoading(true);
+    setTimeout(() => {
+      setEvents(generateMockEvents(20));
+      setLoading(false);
+    }, 1000);
+  }, []);
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
@@ -163,554 +41,326 @@ export default function EventsPage({ user }: EventsPageProps) {
     const daysInMonth = lastDay.getDate();
     const startingDayOfWeek = firstDay.getDay();
 
-    const days = [];
+    const days: (Date | null)[] = [];
     
-    // Previous month's trailing days
-    for (let i = startingDayOfWeek - 1; i >= 0; i--) {
-      const day = new Date(year, month, -i);
-      days.push({
-        date: day,
-        isCurrentMonth: false,
-        events: []
-      });
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
     }
     
-    // Current month's days
+    // Add days of the month
     for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(year, month, day);
-      const dateString = date.toISOString().split('T')[0];
-      const dayEvents = events.filter(event => event.date === dateString);
-      
-      days.push({
-        date,
-        isCurrentMonth: true,
-        events: dayEvents
-      });
+      days.push(new Date(year, month, day));
     }
     
     return days;
   };
 
-  const handleDateClick = (date: Date) => {
-    const dateString = date.toISOString().split('T')[0];
-    const dateEvents = events.filter(event => event.date === dateString);
-    
-    if (dateEvents.length > 0) {
-      setSelectedEvent(dateEvents[0]); // Show first event for now
-    }
-    setSelectedDate(dateString);
-  };
-
-  const handleCreateEvent = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    const event: Event = {
-      id: Date.now().toString(),
-      title: newEvent.title,
-      description: newEvent.description,
-      date: newEvent.date,
-      time: newEvent.time,
-      duration: parseInt(newEvent.duration),
-      skills: newEvent.skills.split(',').map(s => s.trim()),
-      attendees: 1,
-      maxAttendees: parseInt(newEvent.maxAttendees),
-      level: newEvent.level,
-      type: newEvent.type,
-      location: newEvent.location,
-      meetingLink: newEvent.meetingLink,
-      host: {
-        name: user.name,
-        avatar: user.avatar,
-        rating: 4.5
-      }
-    };
-
-    setEvents(prev => [...prev, event]);
-    setShowCreateModal(false);
-    setNewEvent({
-      title: '',
-      description: '',
-      date: '',
-      time: '',
-      duration: '',
-      skills: '',
-      maxAttendees: '',
-      level: 'Beginner',
-      type: 'Workshop',
-      location: 'Virtual',
-      meetingLink: ''
+  const getEventsForDate = (date: Date) => {
+    if (!events || events.length === 0) return [];
+    return events.filter(event => {
+      const eventDate = new Date(event.date);
+      return isSameDayIST(eventDate, date);
     });
   };
 
-  const formatTime = (time24: string) => {
-    const [hours, minutes] = time24.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const hour12 = hour % 12 || 12;
-    return `${hour12}:${minutes} ${ampm}`;
+  const getUpcomingEvents = () => {
+    if (!events || events.length === 0) return [];
+    const today = getCurrentIST();
+    return events
+      .filter(event => new Date(event.date) >= today)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 5);
   };
 
-  const formatDuration = (minutes: number) => {
-    if (minutes >= 1440) return `${Math.floor(minutes / 1440)} day${Math.floor(minutes / 1440) > 1 ? 's' : ''}`;
-    if (minutes >= 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-    return `${minutes}m`;
+  const formatDate = (date: Date) => {
+    return formatISTDate(date);
   };
 
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
+  const formatTime = (time: string) => {
+    const timeDate = new Date(`2000-01-01T${time}`);
+    return formatISTTime(timeDate, { showSeconds: false, format: '12h' });
+  };
 
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const getEventTypeIcon = (type: string) => {
+    switch (type) {
+      case 'workshop': return <BookOpen className="w-4 h-4 text-blue-600" />;
+      case 'conference': return <Users className="w-4 h-4 text-purple-600" />;
+      case 'meetup': return <Award className="w-4 h-4 text-green-600" />;
+      case 'webinar': return <Zap className="w-4 h-4 text-orange-600" />;
+      default: return <Calendar className="w-4 h-4 text-gray-600" />;
+    }
+  };
 
-  const days = getDaysInMonth(currentDate);
+  const getEventTypeColor = (type: string) => {
+    switch (type) {
+      case 'workshop': return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'conference': return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'meetup': return 'bg-green-50 text-green-700 border-green-200';
+      case 'webinar': return 'bg-orange-50 text-orange-700 border-orange-200';
+      default: return 'bg-gray-50 text-gray-700 border-gray-200';
+    }
+  };
+
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty) {
+      case 'beginner': return 'bg-green-100 text-green-800';
+      case 'intermediate': return 'bg-orange-100 text-orange-800';
+      case 'advanced': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const navigateMonth = (direction: 'prev' | 'next') => {
+    setCurrentMonth(prev => {
+      const newMonth = new Date(prev);
+      if (direction === 'prev') {
+        newMonth.setMonth(prev.getMonth() - 1);
+      } else {
+        newMonth.setMonth(prev.getMonth() + 1);
+      }
+      return newMonth;
+    });
+  };
+
+  const days = getDaysInMonth(currentMonth);
+  const upcomingEvents = getUpcomingEvents();
 
   return (
-    <div className="size-full bg-background overflow-y-auto scrollbar-hide">
-      <div className="p-4 space-y-6 max-h-screen">
+    <div className="min-h-screen bg-gray-50">
         {/* Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl text-card-foreground">Events</h1>
-            <p className="text-muted-foreground">Discover and join skill-building events</p>
+              <h1 className="text-2xl font-bold text-gray-900">Events & Learning</h1>
+              <p className="text-gray-600 mt-1">Discover and join educational events</p>
+            </div>
+            <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+              <Plus className="w-4 h-4" />
+              <span>Create Event</span>
+            </Button>
           </div>
-          
-          <motion.button
-            onClick={() => setShowCreateModal(true)}
-            className="p-3 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-colors"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Plus size={20} />
-          </motion.button>
+        </div>
         </div>
 
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Calendar */}
-        <div className="bg-card rounded-xl border border-border p-6 max-h-96 overflow-y-auto scrollbar-hide">
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           {/* Calendar Header */}
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl text-card-foreground">
-              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
+              <div className="p-6 border-b border-gray-100">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </h2>
-            <div className="flex gap-2">
+                  <div className="flex items-center space-x-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1))}
+                      onClick={() => navigateMonth('prev')}
+                      className="p-2"
               >
-                ←
+                      <ChevronLeft className="w-4 h-4" />
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentDate(new Date())}
-              >
-                Today
+                      onClick={() => navigateMonth('next')}
+                      className="p-2"
+                    >
+                      <ChevronRight className="w-4 h-4" />
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1))}
-              >
-                →
-              </Button>
+            </div>
             </div>
           </div>
 
-          {/* Week Headers */}
-          <div className="grid grid-cols-7 gap-2 mb-2">
-            {weekDays.map(day => (
-              <div key={day} className="p-2 text-center text-sm text-muted-foreground">
+              {/* Calendar Grid */}
+              <div className="p-6">
+                {/* Days of week */}
+                <div className="grid grid-cols-7 gap-1 mb-4">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                    <div key={day} className="text-center text-sm font-medium text-gray-500 py-2">
                 {day}
               </div>
             ))}
           </div>
 
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-2">
-            {days.map((day, index) => (
+                {/* Calendar days */}
+                <div className="grid grid-cols-7 gap-1">
+                  {days.map((day, index) => {
+                    if (!day) {
+                      return <div key={index} className="h-12" />;
+                    }
+
+                    const dayEvents = getEventsForDate(day);
+                    const isSelected = isSameDayIST(selectedDate, day);
+                    const isToday = isSameDayIST(day, getCurrentIST());
+
+                    return (
               <motion.button
-                key={index}
-                onClick={() => handleDateClick(day.date)}
-                className={`p-2 rounded-lg text-sm transition-all relative ${
-                  day.isCurrentMonth
-                    ? 'text-card-foreground hover:bg-accent'
-                    : 'text-muted-foreground/50'
-                } ${
-                  day.date.toDateString() === new Date().toDateString()
-                    ? 'bg-primary text-primary-foreground'
-                    : ''
+                        key={day.getTime()}
+                        onClick={() => setSelectedDate(day)}
+                        className={`h-12 rounded-lg text-sm font-medium transition-all duration-200 relative ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
+                            : isToday
+                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                            : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                {day.date.getDate()}
-                {day.events.length > 0 && (
-                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
-                    {day.events.slice(0, 3).map((_, i) => (
-                      <div
-                        key={i}
-                        className="w-1 h-1 bg-primary rounded-full"
+                        <span>{day.getDate()}</span>
+                        {dayEvents.length > 0 && (
+                          <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 flex space-x-0.5">
+                            {dayEvents.slice(0, 3).map((_, eventIndex) => (
+                              <div
+                                key={eventIndex}
+                                className={`w-1 h-1 rounded-full ${
+                                  isSelected ? 'bg-white' : 'bg-blue-500'
+                                }`}
                       />
                     ))}
+                            {dayEvents.length > 3 && (
+                              <div className={`w-1 h-1 rounded-full ${
+                                isSelected ? 'bg-white' : 'bg-gray-400'
+                              }`} />
+                            )}
                   </div>
                 )}
               </motion.button>
-            ))}
+                    );
+                  })}
+                </div>
           </div>
         </div>
 
-        {/* Upcoming Events */}
-        <div className="space-y-4 max-h-96 overflow-y-auto scrollbar-hide">
-          <h3 className="text-lg text-card-foreground sticky top-0 bg-background z-10 py-2">Upcoming Events</h3>
+            {/* Events for Selected Date */}
+            {selectedDate && (
+              <div className="mt-6">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  <div className="p-6 border-b border-gray-100">
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Events on {formatDate(selectedDate)}
+                    </h3>
+                  </div>
+                  <div className="p-6">
+                    {getEventsForDate(selectedDate).length > 0 ? (
           <div className="space-y-4">
-            {events.map((event) => (
+                        {getEventsForDate(selectedDate).map((event) => (
               <motion.div
                 key={event.id}
-                className="bg-card rounded-xl border border-border p-4 cursor-pointer"
-                whileHover={{ scale: 1.02 }}
-                onClick={() => setSelectedEvent(event)}
-              >
-                <div className="flex items-start justify-between mb-3">
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
+                          >
+                            <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className="text-card-foreground mb-1">{event.title}</h4>
-                    <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
-                      {event.description}
-                    </p>
+                                <div className="flex items-center space-x-2 mb-2">
+                                  <h4 className="font-semibold text-gray-900">{event.title}</h4>
+                                  <Badge className={`text-xs px-2 py-1 rounded-full border ${getEventTypeColor(event.type)}`}>
+                                    <div className="flex items-center space-x-1">
+                                      {getEventTypeIcon(event.type)}
+                                      <span className="capitalize">{event.type}</span>
                   </div>
-                  <Badge 
-                    variant="secondary"
-                    className={`ml-2 ${
-                      event.level === 'Beginner' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                      event.level === 'Intermediate' ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' :
-                      'bg-red-500/20 text-red-400 border-red-500/30'
-                    }`}
-                  >
-                    {event.level}
                   </Badge>
                 </div>
-
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                  <span className="flex items-center gap-1">
-                    <CalendarIcon size={14} />
-                    {new Date(event.date).toLocaleDateString()}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock size={14} />
-                    {formatTime(event.time)}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Users size={14} />
-                    {event.attendees}/{event.maxAttendees}
-                  </span>
+                                <p className="text-gray-600 text-sm mb-3">{event.description}</p>
+                                <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                  <div className="flex items-center space-x-1">
+                                    <Clock className="w-4 h-4" />
+                                    <span>{formatTime(event.time)}</span>
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {event.skills.slice(0, 3).map((skill) => (
-                    <Badge key={skill} variant="outline" className="text-xs">
-                      {skill}
-                    </Badge>
-                  ))}
-                  {event.skills.length > 3 && (
-                    <Badge variant="outline" className="text-xs">
-                      +{event.skills.length - 3}
-                    </Badge>
-                  )}
+                                  <div className="flex items-center space-x-1">
+                                    <MapPin className="w-4 h-4" />
+                                    <span>{event.location}</span>
                 </div>
-              </motion.div>
-            ))}
+                                  <div className="flex items-center space-x-1">
+                                    <Users className="w-4 h-4" />
+                                    <span>{event.attendees} attendees</span>
           </div>
         </div>
       </div>
-
-      {/* Event Details Modal */}
-      {selectedEvent && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <motion.div
-            className="bg-card rounded-2xl border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl text-card-foreground">{selectedEvent.title}</h3>
+                              <div className="flex flex-col items-end space-y-2">
+                                <Badge className={`text-xs px-2 py-1 rounded-full ${getDifficultyColor(event.difficulty)}`}>
+                                  {event.difficulty.charAt(0).toUpperCase() + event.difficulty.slice(1)}
+                                </Badge>
               <Button
-                variant="ghost"
                 size="sm"
-                onClick={() => setSelectedEvent(null)}
+                                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
               >
-                <X size={18} />
+                                  Register
               </Button>
             </div>
-
-            <div className="space-y-4">
-              <p className="text-muted-foreground leading-relaxed">
-                {selectedEvent.description}
-              </p>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm">
-                  <CalendarIcon size={16} className="text-primary" />
-                  <span className="text-card-foreground">
-                    {new Date(selectedEvent.date).toLocaleDateString('en-US', { 
-                      weekday: 'long', 
-                      year: 'numeric', 
-                      month: 'long', 
-                      day: 'numeric' 
-                    })}
-                  </span>
                 </div>
-                
-                <div className="flex items-center gap-2 text-sm">
-                  <Clock size={16} className="text-primary" />
-                  <span className="text-card-foreground">
-                    {formatTime(selectedEvent.time)} ({formatDuration(selectedEvent.duration)})
-                  </span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-sm">
-                  <MapPin size={16} className="text-primary" />
-                  <span className="text-card-foreground">{selectedEvent.location}</span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-sm">
-                  <Users size={16} className="text-primary" />
-                  <span className="text-card-foreground">
-                    {selectedEvent.attendees}/{selectedEvent.maxAttendees} attendees
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-card-foreground mb-2">Skills Covered:</h4>
-                <div className="flex flex-wrap gap-2">
-                  {selectedEvent.skills.map((skill) => (
-                    <Badge key={skill} variant="secondary">
-                      {skill}
-                    </Badge>
+                          </motion.div>
                   ))}
                 </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                        <p className="text-gray-500">No events scheduled for this date</p>
               </div>
-
-              <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
-                <img
-                  src={selectedEvent.host.avatar}
-                  alt={selectedEvent.host.name}
-                  className="w-10 h-10 rounded-full"
-                />
-                <div>
-                  <p className="text-card-foreground">Host: {selectedEvent.host.name}</p>
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                    <Star size={12} className="text-yellow-500 fill-current" />
-                    {selectedEvent.host.rating} rating
+                    )}
                   </div>
                 </div>
               </div>
+            )}
+              </div>
 
-              {selectedEvent.meetingLink && (
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
-                  <h4 className="text-primary mb-2 flex items-center gap-2">
-                    <Video size={16} />
-                    Meeting Link
-                  </h4>
-                  <a
-                    href={selectedEvent.meetingLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-primary hover:underline break-all flex items-center gap-1"
-                  >
-                    Join Meeting <ExternalLink size={12} />
-                  </a>
+          {/* Upcoming Events Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="p-6 border-b border-gray-100">
+                  <h3 className="text-lg font-semibold text-gray-900">Upcoming Events</h3>
                 </div>
-              )}
+                <div className="max-h-96 overflow-y-auto">
+                  {upcomingEvents.map((event) => (
+                    <div key={event.id} className="p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0">
+                          <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+                            {getEventTypeIcon(event.type)}
             </div>
-
-            <div className="flex gap-2 mt-6">
-              <Button
-                className="flex-1"
-                disabled={selectedEvent.attendees >= selectedEvent.maxAttendees}
-              >
-                <Users size={16} className="mr-2" />
-                {selectedEvent.attendees >= selectedEvent.maxAttendees ? 'Event Full' : 'Join Event'}
-              </Button>
             </div>
-          </motion.div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-gray-900 text-sm line-clamp-1 mb-1">
+                            {event.title}
+                          </h4>
+                          <p className="text-xs text-gray-600 mb-2 line-clamp-2">
+                            {event.description}
+                          </p>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-2 text-xs text-gray-500">
+                              <Clock className="w-3 h-3" />
+                              <span>{formatDate(new Date(event.date))}</span>
         </div>
-      )}
-
-      {/* Create Event Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <motion.div
-            className="bg-card rounded-2xl border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl text-card-foreground">Create New Event</h3>
               <Button
-                variant="ghost"
                 size="sm"
-                onClick={() => setShowCreateModal(false)}
+                              variant="outline"
+                              className="text-xs px-2 py-1"
               >
-                <X size={18} />
+                              Register
               </Button>
             </div>
-
-            <form onSubmit={handleCreateEvent} className="space-y-4">
-              <div>
-                <label className="block text-sm text-card-foreground mb-2">Event Title</label>
-                <Input
-                  value={newEvent.title}
-                  onChange={(e) => setNewEvent(prev => ({ ...prev, title: e.target.value }))}
-                  placeholder="Enter event title"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-card-foreground mb-2">Description</label>
-                <Textarea
-                  value={newEvent.description}
-                  onChange={(e) => setNewEvent(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Describe your event"
-                  rows={3}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Date</label>
-                  <Input
-                    type="date"
-                    value={newEvent.date}
-                    onChange={(e) => setNewEvent(prev => ({ ...prev, date: e.target.value }))}
-                    required
-                  />
                 </div>
-
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Time</label>
-                  <Input
-                    type="time"
-                    value={newEvent.time}
-                    onChange={(e) => setNewEvent(prev => ({ ...prev, time: e.target.value }))}
-                    required
-                  />
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Duration (minutes)</label>
-                  <Input
-                    type="number"
-                    value={newEvent.duration}
-                    onChange={(e) => setNewEvent(prev => ({ ...prev, duration: e.target.value }))}
-                    placeholder="60"
-                    min="15"
-                    required
-                  />
+                  ))}
                 </div>
-
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Max Attendees</label>
-                  <Input
-                    type="number"
-                    value={newEvent.maxAttendees}
-                    onChange={(e) => setNewEvent(prev => ({ ...prev, maxAttendees: e.target.value }))}
-                    placeholder="20"
-                    min="2"
-                    required
-                  />
+                <div className="p-4 border-t border-gray-100">
+                  <Button variant="outline" className="w-full text-sm">
+                    View All Events
+                  </Button>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm text-card-foreground mb-2">Skills (comma separated)</label>
-                <Input
-                  value={newEvent.skills}
-                  onChange={(e) => setNewEvent(prev => ({ ...prev, skills: e.target.value }))}
-                  placeholder="React, JavaScript, CSS"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Level</label>
-                  <Select value={newEvent.level} onValueChange={(value: Event['level']) => setNewEvent(prev => ({ ...prev, level: value }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Beginner">Beginner</SelectItem>
-                      <SelectItem value="Intermediate">Intermediate</SelectItem>
-                      <SelectItem value="Advanced">Advanced</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="block text-sm text-card-foreground mb-2">Type</label>
-                  <Select value={newEvent.type} onValueChange={(value: Event['type']) => setNewEvent(prev => ({ ...prev, type: value }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Workshop">Workshop</SelectItem>
-                      <SelectItem value="Webinar">Webinar</SelectItem>
-                      <SelectItem value="Study Group">Study Group</SelectItem>
-                      <SelectItem value="Hackathon">Hackathon</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm text-card-foreground mb-2">Location</label>
-                <Select value={newEvent.location} onValueChange={(value: Event['location']) => setNewEvent(prev => ({ ...prev, location: value }))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Virtual">Virtual</SelectItem>
-                    <SelectItem value="In-Person">In-Person</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-sm text-card-foreground mb-2">Meeting Link</label>
-                <Input
-                  type="url"
-                  value={newEvent.meetingLink}
-                  onChange={(e) => setNewEvent(prev => ({ ...prev, meetingLink: e.target.value }))}
-                  placeholder="https://meet.google.com/..."
-                  required
-                />
-              </div>
-
-              <div className="flex gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowCreateModal(false)}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="flex-1"
-                >
-                  Create Event
-                </Button>
-              </div>
-            </form>
-          </motion.div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

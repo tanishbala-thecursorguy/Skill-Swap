@@ -47,6 +47,61 @@ export interface MockComment {
   liked: boolean;
 }
 
+export interface MockTeam {
+  id: string;
+  name: string;
+  description: string;
+  skills: string[];
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  members: number;
+  duration: string;
+  rating: number;
+  participants: MockUser[];
+}
+
+export interface MockEvent {
+  id: string;
+  title: string;
+  description: string;
+  type: 'workshop' | 'conference' | 'meetup' | 'webinar';
+  date: string;
+  time: string;
+  location: string;
+  attendees: number;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  organizer: MockUser;
+}
+
+export interface MockLeaderboardEntry {
+  id: string;
+  name: string;
+  title: string;
+  avatar: string;
+  points: number;
+  skillSwaps: number;
+  rating: number;
+  rankChange: number;
+  topSkills: string[];
+}
+
+export interface MockChat {
+  id: string;
+  name: string;
+  avatar: string;
+  lastMessage: string;
+  lastMessageTime: Date;
+  isOnline: boolean;
+  messages: MockMessage[];
+}
+
+export interface MockMessage {
+  id: string;
+  content: string;
+  sender: string;
+  timestamp: Date;
+  isRead: boolean;
+}
+
 export const mockUsers: MockUser[] = [
   {
     id: '1',
@@ -310,4 +365,112 @@ const generateTimestamp = (index: number): string => {
 
 export const getUserById = (id: string): MockUser | undefined => {
   return mockUsers.find(user => user.id === id);
+};
+
+export const generateMockTeams = (count: number): MockTeam[] => {
+  const teams: MockTeam[] = [];
+  const teamNames = [
+    'React Masters', 'Python Pioneers', 'Design Thinkers', 'Data Science Squad',
+    'AI Innovators', 'Web Dev Warriors', 'Mobile Mavericks', 'DevOps Dynamos',
+    'UI/UX Unicorns', 'Blockchain Builders', 'Cloud Champions', 'Security Squad'
+  ];
+  
+  const difficulties: ('beginner' | 'intermediate' | 'advanced')[] = ['beginner', 'intermediate', 'advanced'];
+  
+  for (let i = 0; i < count; i++) {
+    const participants = mockUsers.slice(0, Math.floor(Math.random() * 5) + 3);
+    teams.push({
+      id: `team-${i}`,
+      name: teamNames[i % teamNames.length],
+      description: `Learn ${teamNames[i % teamNames.length].toLowerCase()} together in this collaborative team.`,
+      skills: ['React', 'JavaScript', 'TypeScript', 'Node.js'].slice(0, Math.floor(Math.random() * 4) + 1),
+      difficulty: difficulties[Math.floor(Math.random() * difficulties.length)],
+      members: Math.floor(Math.random() * 50) + 10,
+      duration: `${Math.floor(Math.random() * 8) + 4} weeks`,
+      rating: Math.round((Math.random() * 2 + 3) * 10) / 10,
+      participants
+    });
+  }
+  
+  return teams;
+};
+
+export const generateMockEvents = (count: number): MockEvent[] => {
+  const events: MockEvent[] = [];
+  const eventTypes: ('workshop' | 'conference' | 'meetup' | 'webinar')[] = ['workshop', 'conference', 'meetup', 'webinar'];
+  const difficulties: ('beginner' | 'intermediate' | 'advanced')[] = ['beginner', 'intermediate', 'advanced'];
+  
+  for (let i = 0; i < count; i++) {
+    const organizer = mockUsers[Math.floor(Math.random() * mockUsers.length)];
+    const eventDate = new Date();
+    eventDate.setDate(eventDate.getDate() + Math.floor(Math.random() * 30));
+    
+    events.push({
+      id: `event-${i}`,
+      title: `${eventTypes[i % eventTypes.length].charAt(0).toUpperCase() + eventTypes[i % eventTypes.length].slice(1)}: Advanced React Patterns`,
+      description: `Join us for an in-depth session on React patterns and best practices.`,
+      type: eventTypes[i % eventTypes.length],
+      date: eventDate.toISOString().split('T')[0],
+      time: `${Math.floor(Math.random() * 12) + 9}:00`,
+      location: 'Virtual Event',
+      attendees: Math.floor(Math.random() * 100) + 20,
+      difficulty: difficulties[Math.floor(Math.random() * difficulties.length)],
+      organizer
+    });
+  }
+  
+  return events;
+};
+
+export const generateMockLeaderboard = (count: number): MockLeaderboardEntry[] => {
+  const entries: MockLeaderboardEntry[] = [];
+  
+  for (let i = 0; i < count; i++) {
+    const user = mockUsers[i % mockUsers.length];
+    entries.push({
+      id: user.id,
+      name: user.name,
+      title: user.position,
+      avatar: user.avatar,
+      points: Math.floor(Math.random() * 5000) + 1000,
+      skillSwaps: Math.floor(Math.random() * 100) + 10,
+      rating: Math.round((Math.random() * 2 + 3) * 10) / 10,
+      rankChange: Math.floor(Math.random() * 21) - 10, // -10 to +10
+      topSkills: user.skillsToTeach.slice(0, 3)
+    });
+  }
+  
+  return entries.sort((a, b) => b.points - a.points);
+};
+
+export const generateMockChats = (count: number): MockChat[] => {
+  const chats: MockChat[] = [];
+  
+  for (let i = 0; i < count; i++) {
+    const user = mockUsers[i % mockUsers.length];
+    const messages: MockMessage[] = [];
+    
+    // Generate some mock messages
+    for (let j = 0; j < Math.floor(Math.random() * 5) + 1; j++) {
+      messages.push({
+        id: `msg-${i}-${j}`,
+        content: `Message ${j + 1} from ${user.name}`,
+        sender: Math.random() > 0.5 ? 'current-user' : user.id,
+        timestamp: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000),
+        isRead: Math.random() > 0.3
+      });
+    }
+    
+    chats.push({
+      id: `chat-${i}`,
+      name: user.name,
+      avatar: user.avatar,
+      lastMessage: messages[messages.length - 1]?.content || 'No messages yet',
+      lastMessageTime: messages[messages.length - 1]?.timestamp || new Date(),
+      isOnline: Math.random() > 0.5,
+      messages
+    });
+  }
+  
+  return chats;
 };

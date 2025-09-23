@@ -1,255 +1,110 @@
-import React, { useState } from "react";
-import { motion } from "motion/react";
-import {
-  Home,
-  Users,
-  Calendar,
-  MessageCircle,
-  Trophy,
-  Bell,
-} from "lucide-react";
-import TopBar from "./TopBar";
-import HomePage from "./pages/HomePage";
-import TeamsPage from "./pages/TeamsPage";
-import EventsPage from "./pages/EventsPage";
-import ChatsPage from "./pages/ChatsPage";
-import ProfilePage from "./pages/ProfilePage";
-import LeaderboardPage from "./pages/LeaderboardPage";
-import CreatePostModal from "./CreatePostModal";
-import NotificationPanel from "./NotificationPanel";
-
-interface User {
-  id: string;
-  name: string;
-  username: string;
-  email: string;
-  avatar: string;
-  bio: string;
-  location: string;
-  company: string;
-  position: string;
-  experience: number;
-  skillsToTeach: string[];
-  skillsToLearn: string[];
-  skillSwapCount: number;
-  rating: number;
-  reviewCount: number;
-  githubUrl?: string;
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  achievements: string[];
-  joinedDate: string;
-}
+import React from 'react';
+import ISTTimer from './ui/ISTTimer';
 
 interface MainAppProps {
-  user: User;
+  user: any;
   onLogout: () => void;
-  theme: string;
-  onThemeChange: (
-    theme: "dark" | "light" | "pink" | "blue",
-  ) => void;
 }
 
-type ActivePage =
-  | "home"
-  | "teams"
-  | "events"
-  | "chats"
-  | "profile"
-  | "leaderboard";
-
-export default function MainApp({
-  user,
-  onLogout,
-  theme,
-  onThemeChange,
-}: MainAppProps) {
-  const [activePage, setActivePage] =
-    useState<ActivePage>("home");
-  const [showCreatePost, setShowCreatePost] = useState(false);
-  const [showNotifications, setShowNotifications] =
-    useState(false);
-  const [selectedProfileId, setSelectedProfileId] = useState<
-    string | null
-  >(null);
-
-  const navigationItems = [
-    { id: "home", icon: Home, label: "Home" },
-    { id: "teams", icon: Users, label: "Teams" },
-    { id: "events", icon: Calendar, label: "Events" },
-    { id: "chats", icon: MessageCircle, label: "Chats" },
-    { id: "leaderboard", icon: Trophy, label: "Leaderboard" },
-  ];
-
-  const handleProfileClick = (profileId?: string) => {
-    if (profileId && profileId !== user.id) {
-      setSelectedProfileId(profileId);
-    } else {
-      setSelectedProfileId(null);
-    }
-    setActivePage("profile");
-  };
-
-  const handleOpenTeamChat = (team: any) => {
-    setActivePage("chats");
-    // You could pass the team info to the chats page here
-  };
-
-  const renderPage = () => {
-    switch (activePage) {
-      case "home":
+export default function MainApp({ user, onLogout }: MainAppProps) {
         return (
-          <HomePage
-            user={user}
-            onProfileClick={handleProfileClick}
-            onSkillSwapRequest={(userId: string) => {
-              // Handle skill swap request
-              console.log("Skill swap request to:", userId);
+    <div style={{
+      width: '100vw',
+      height: '100vh',
+      background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+      display: 'flex',
+      flexDirection: 'column',
+      fontFamily: 'Arial, sans-serif'
+    }}>
+      {/* Header */}
+      <div style={{
+        background: 'rgba(255,255,255,0.1)',
+        padding: '1rem',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        backdropFilter: 'blur(10px)'
+      }}>
+        <h1 style={{ color: 'white', margin: 0, fontSize: '1.5rem' }}>
+          SKILL SWAP
+        </h1>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <ISTTimer 
+            showDate={true}
+            showSeconds={true}
+            format="12h"
+            style={{ color: 'white' }}
+          />
+          <span style={{ color: 'white' }}>Welcome, {user.name}!</span>
+          <button
+            onClick={onLogout}
+            style={{
+              padding: '0.5rem 1rem',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.3)',
+              background: 'rgba(255,255,255,0.1)',
+              color: 'white',
+              cursor: 'pointer'
             }}
-          />
-        );
-      case "teams":
-        return (
-          <TeamsPage
-            user={user}
-            onProfileClick={handleProfileClick}
-            onOpenTeamChat={handleOpenTeamChat}
-          />
-        );
-      case "events":
-        return <EventsPage user={user} />;
-      case "chats":
-        return <ChatsPage user={user} />;
-      case "leaderboard":
-        return (
-          <LeaderboardPage
-            user={user}
-            onProfileClick={handleProfileClick}
-          />
-        );
-      case "profile":
-        return (
-          <ProfilePage
-            user={user}
-            profileId={selectedProfileId}
-            onLogout={onLogout}
-            onBack={() => setActivePage("home")}
-            theme={theme}
-            onThemeChange={onThemeChange}
-            onProfileClick={handleProfileClick}
-          />
-        );
-      default:
-        return (
-          <HomePage
-            user={user}
-            onProfileClick={handleProfileClick}
-            onSkillSwapRequest={(userId: string) => {
-              console.log("Skill swap request to:", userId);
-            }}
-          />
-        );
-    }
-  };
-
-  return (
-    <div className="h-screen w-full bg-background fixed inset-0">
-      {/* Top Bar - Hide on profile page */}
-      {activePage !== "profile" && (
-        <div className="absolute top-0 left-0 right-0 z-10">
-          <TopBar
-            user={user}
-            onProfileClick={() => handleProfileClick()}
-            onCreatePost={() => setShowCreatePost(true)}
-            onNotificationsClick={() =>
-              setShowNotifications(true)
-            }
-            showCreatePost={activePage === "home"}
-          />
+          >
+            Logout
+          </button>
         </div>
-      )}
+      </div>
 
       {/* Main Content */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{
-          top: activePage !== "profile" ? "80px" : "0px",
-          bottom: "72px",
-        }}
-      >
-        <motion.div
-          key={activePage}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
-          transition={{ duration: 0.3 }}
-          className="h-full w-full"
-        >
-          {renderPage()}
-        </motion.div>
+      <div style={{
+        flex: 1,
+        padding: '2rem',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'white'
+      }}>
+        <h2 style={{ fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
+          🎉 Welcome to Skill Swap!
+        </h2>
+        
+        <div style={{
+          background: 'rgba(255,255,255,0.1)',
+          padding: '2rem',
+          borderRadius: '15px',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          maxWidth: '600px',
+          width: '100%'
+        }}>
+          <h3 style={{ marginBottom: '1rem', textAlign: 'center' }}>
+            Your Profile
+          </h3>
+          
+          <div style={{ marginBottom: '1rem' }}>
+            <strong>Name:</strong> {user.name}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <strong>Email:</strong> {user.email}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <strong>Username:</strong> {user.username || 'Not set'}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <strong>Bio:</strong> {user.bio || 'Not set'}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <strong>Skills:</strong> {user.skills?.length > 0 ? user.skills.join(', ') : 'None added'}
+          </div>
       </div>
 
-      {/* Bottom Navigation - Fixed to absolute bottom */}
-      <div className="fixed bottom-0 left-0 right-0 h-18 bg-card/95 backdrop-blur-xl border-t border-border px-4 py-2 z-50">
-        <div className="flex items-center justify-around h-full">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.id;
-
-            return (
-              <motion.button
-                key={item.id}
-                onClick={() =>
-                  setActivePage(item.id as ActivePage)
-                }
-                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 relative ${
-                  isActive
-                    ? "bg-primary/20 text-primary"
-                    : "text-muted-foreground hover:text-card-foreground"
-                }`}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <motion.div
-                  animate={
-                    isActive ? { scale: [1, 1.2, 1] } : {}
-                  }
-                  transition={{ duration: 0.3 }}
-                >
-                  <Icon size={20} />
-                </motion.div>
-                <span className="text-xs mt-1">
-                  {item.label}
-                </span>
-
-                {/* Active indicator */}
-                {isActive && (
-                  <motion.div
-                    className="absolute -bottom-1 w-1 h-1 bg-primary rounded-full"
-                    layoutId="activeIndicator"
-                    transition={{ duration: 0.3 }}
-                  />
-                )}
-              </motion.button>
-            );
-          })}
+        <div style={{
+          marginTop: '2rem',
+          textAlign: 'center',
+          opacity: 0.8
+        }}>
+          <p>🚀 Full app features coming soon!</p>
+          <p>Posts, Teams, Events, Chats, and more...</p>
         </div>
       </div>
-
-      {/* Create Post Modal */}
-      {showCreatePost && (
-        <CreatePostModal
-          onClose={() => setShowCreatePost(false)}
-          user={user}
-        />
-      )}
-
-      {/* Notification Panel */}
-      <NotificationPanel
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
-        onProfileClick={handleProfileClick}
-      />
     </div>
   );
 }
